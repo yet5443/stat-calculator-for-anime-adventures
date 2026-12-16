@@ -13,7 +13,7 @@ StatCalc is a Windows console anti-scam calculator for checking claimed unit sta
 
 ## Download
 
-Download `statcalc.exe` from the [GitHub Pages website](https://yet5443.github.io/stat-calculator-for-anime-adventures/) or from the `downloads` folder in this repository.
+Download the latest `statcalc.exe` from the [GitHub Pages website](https://yet5443.github.io/stat-calculator-for-anime-adventures/) or the [GitHub Releases page](https://github.com/yet5443/stat-calculator-for-anime-adventures/releases/latest).
 
 ## Usage
 
@@ -21,6 +21,8 @@ Download `statcalc.exe` from the [GitHub Pages website](https://yet5443.github.i
 statcalc.exe
 statcalc.exe --lang ru
 statcalc.exe --lang en
+statcalc.exe --color
+statcalc.exe --no-color
 statcalc.exe "Yuji"
 ```
 

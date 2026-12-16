@@ -145,7 +145,7 @@ async function loadDownloadCount() {
 
   try {
     const response = await fetch(
-      "https://api.github.com/repos/yet5443/stat-calculator-for-anime-adventures/releases/tags/release",
+      "https://api.github.com/repos/yet5443/stat-calculator-for-anime-adventures/releases/latest",
       { headers: { Accept: "application/vnd.github+json" } }
     );
     if (!response.ok) {

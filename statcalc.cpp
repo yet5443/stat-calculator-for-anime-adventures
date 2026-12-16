@@ -782,68 +782,58 @@ static bool ApiSearch(HttpClient& http, const std::wstring& host,
 }
 
 
-static bool FetchWikitext(HttpClient& http, const std::wstring& host,
-                          const std::string& title, std::string& wikitext,
-                          std::string& err) {
+static void FetchWikiPage(HttpClient& http, const std::wstring& host,
+                          const std::string& title, std::string& html,
+                          std::string& wikitext, bool& htmlOk, bool& wikitextOk,
+                          std::string& htmlErr, std::string& wikitextErr) {
+    html.clear();
     wikitext.clear();
     std::string path = "/api.php?action=parse&page=" + UrlEncode(title) +
-                       "&prop=wikitext&format=json";
+                       "&prop=text%7Cwikitext&format=json";
 
     std::string body;
     DWORD status = 0;
-    if (!http.Get(host, Widen(path), body, status, err)) return false;
+    std::string err;
+    htmlOk = false;
+    wikitextOk = false;
+    if (!http.Get(host, Widen(path), body, status, err)) {
+        htmlErr = err;
+        wikitextErr = err;
+        return;
+    }
 
     JsonValue root;
     JsonParser parser(body);
     if (!parser.Parse(root)) {
         err = std::string(T("разбор JSON: ", "JSON parse: ")) + parser.Error();
-        return false;
+        htmlErr = err;
+        wikitextErr = err;
+        return;
     }
 
     const JsonValue* parse = root.Get("parse");
-    const JsonValue* wt = parse ? parse->Get("wikitext") : nullptr;
-    const JsonValue* star = wt ? wt->Get("*") : nullptr;
-    if (!star || star->type != JsonValue::Type::String) {
-        const JsonValue* e = root.Get("error");
-        const JsonValue* info = e ? e->Get("info") : nullptr;
-        err = info ? info->AsString() : T("нет поля parse.wikitext.*", "missing parse.wikitext.*");
-        return false;
+    auto readField = [parse](const char* field, std::string& value) {
+        const JsonValue* member = parse ? parse->Get(field) : nullptr;
+        const JsonValue* star = member ? member->Get("*") : nullptr;
+        if (!star || star->type != JsonValue::Type::String) return false;
+        value = star->text;
+        return true;
+    };
+
+    htmlOk = readField("text", html);
+    wikitextOk = readField("wikitext", wikitext);
+    const JsonValue* e = root.Get("error");
+    const JsonValue* info = e ? e->Get("info") : nullptr;
+    std::string apiError = info ? info->AsString() : std::string();
+    if (!htmlOk) {
+        htmlErr = apiError.empty() ? T("нет поля parse.text.*", "missing parse.text.*")
+                                   : apiError;
     }
-
-    wikitext = star->text;
-    return true;
-}
-
-static bool FetchHtml(HttpClient& http, const std::wstring& host,
-                      const std::string& title, std::string& html,
-                      std::string& err) {
-    html.clear();
-    std::string path = "/api.php?action=parse&page=" + UrlEncode(title) +
-                       "&prop=text&format=json";
-
-    std::string body;
-    DWORD status = 0;
-    if (!http.Get(host, Widen(path), body, status, err)) return false;
-
-    JsonValue root;
-    JsonParser parser(body);
-    if (!parser.Parse(root)) {
-        err = std::string(T("разбор JSON: ", "JSON parse: ")) + parser.Error();
-        return false;
+    if (!wikitextOk) {
+        wikitextErr = apiError.empty()
+                          ? T("нет поля parse.wikitext.*", "missing parse.wikitext.*")
+                          : apiError;
     }
-
-    const JsonValue* parse = root.Get("parse");
-    const JsonValue* text = parse ? parse->Get("text") : nullptr;
-    const JsonValue* star = text ? text->Get("*") : nullptr;
-    if (!star || star->type != JsonValue::Type::String) {
-        const JsonValue* e = root.Get("error");
-        const JsonValue* info = e ? e->Get("info") : nullptr;
-        err = info ? info->AsString() : T("нет поля parse.text.*", "missing parse.text.*");
-        return false;
-    }
-
-    html = star->text;
-    return true;
 }
 
 // ============================================================================
@@ -884,20 +874,70 @@ static bool FindFirstNumber(const std::string& text, size_t from,
     return true;
 }
 
+static std::string RemoveIgnoredWikitext(const std::string& wikitext) {
+    std::string cleaned = wikitext;
+    std::string lower = ToLowerAscii(wikitext);
+    auto blank = [&cleaned](size_t begin, size_t end) {
+        for (size_t i = begin; i < end; ++i)
+            if (cleaned[i] != '\n' && cleaned[i] != '\r') cleaned[i] = ' ';
+    };
+
+    for (size_t i = 0; i < lower.size();) {
+        if (lower.compare(i, 4, "<!--") == 0) {
+            size_t close = lower.find("-->", i + 4);
+            size_t end = close == std::string::npos ? lower.size() : close + 3;
+            blank(i, end);
+            i = end;
+            continue;
+        }
+
+        if (lower.compare(i, 4, "<ref") == 0 &&
+            (i + 4 == lower.size() ||
+             isspace(static_cast<unsigned char>(lower[i + 4])) ||
+             lower[i + 4] == '>' || lower[i + 4] == '/')) {
+            size_t openEnd = lower.find('>', i + 4);
+            if (openEnd == std::string::npos) {
+                blank(i, lower.size());
+                break;
+            }
+            size_t beforeEnd = openEnd;
+            while (beforeEnd > i &&
+                   isspace(static_cast<unsigned char>(lower[beforeEnd - 1])))
+                --beforeEnd;
+            size_t end = openEnd + 1;
+            if (beforeEnd == i || lower[beforeEnd - 1] != '/') {
+                size_t close = lower.find("</ref", end);
+                if (close == std::string::npos) {
+                    end = lower.size();
+                } else {
+                    size_t closeEnd = lower.find('>', close + 5);
+                    end = closeEnd == std::string::npos ? lower.size() : closeEnd + 1;
+                }
+            }
+            blank(i, end);
+            i = end;
+            continue;
+        }
+        ++i;
+    }
+    return cleaned;
+}
+
 // Ищет параметр инфобокса в викитексте: |damage = 500, |range = 22 ...
 // params - список допустимых имён (в нижнем регистре).
 static bool FindWikitextParam(const std::string& wikitext,
                               const std::vector<std::string>& params,
                               double& value, std::string& raw) {
-    for (size_t i = 0; i < wikitext.size(); ++i) {
-        if (wikitext[i] != '|') continue;
+    const std::string searchable = RemoveIgnoredWikitext(wikitext);
+    for (size_t i = 0; i < searchable.size(); ++i) {
+        if (searchable[i] != '|') continue;
 
         // Ключ параметра: от '|' до '=' без служебных символов и переводов строк.
         size_t j = i + 1;
         size_t keyStart = j;
         bool validKey = true;
-        while (j < wikitext.size()) {
-            char c = wikitext[j];
+        while (j < searchable.size()) {
+            char c = searchable[j];
             if (c == '=') break;
             if (c == '|' || c == '{' || c == '}' || c == '[' || c == ']' ||
                 c == '\n' || c == '\r' || j - keyStart > 40) {
@@ -906,9 +946,9 @@ static bool FindWikitextParam(const std::string& wikitext,
             }
             ++j;
         }
-        if (!validKey || j >= wikitext.size() || wikitext[j] != '=') continue;
+        if (!validKey || j >= searchable.size() || searchable[j] != '=') continue;
 
-        std::string key = ToLowerAscii(Trim(wikitext.substr(keyStart, j - keyStart)));
+        std::string key = ToLowerAscii(Trim(searchable.substr(keyStart, j - keyStart)));
         bool match = false;
         for (const std::string& p : params)
             if (key == p) { match = true; break; }
@@ -917,46 +957,29 @@ static bool FindWikitextParam(const std::string& wikitext,
         // Значение: до '|' или '}' на верхнем уровне вложенности шаблонов/ссылок.
         size_t vs = j + 1;
         int tpl = 0, link = 0;
-        size_t ve = wikitext.size();
-        for (size_t k = vs; k < wikitext.size(); ++k) {
-            if (k + 1 < wikitext.size() && wikitext[k] == '{' && wikitext[k + 1] == '{') {
+        size_t ve = searchable.size();
+        for (size_t k = vs; k < searchable.size(); ++k) {
+            if (k + 1 < searchable.size() && searchable[k] == '{' && searchable[k + 1] == '{') {
                 ++tpl; ++k; continue;
             }
-            if (k + 1 < wikitext.size() && wikitext[k] == '}' && wikitext[k + 1] == '}') {
+            if (k + 1 < searchable.size() && searchable[k] == '}' && searchable[k + 1] == '}') {
                 if (tpl == 0) { ve = k; break; }
                 --tpl; ++k; continue;
             }
-            if (k + 1 < wikitext.size() && wikitext[k] == '[' && wikitext[k + 1] == '[') {
+            if (k + 1 < searchable.size() && searchable[k] == '[' && searchable[k + 1] == '[') {
                 ++link; ++k; continue;
             }
-            if (k + 1 < wikitext.size() && wikitext[k] == ']' && wikitext[k + 1] == ']') {
+            if (k + 1 < searchable.size() && searchable[k] == ']' && searchable[k + 1] == ']') {
                 if (link > 0) --link; ++k; continue;
             }
-            if (tpl == 0 && link == 0 && (wikitext[k] == '|' || wikitext[k] == '\n')) {
+            if (tpl == 0 && link == 0 && (searchable[k] == '|' || searchable[k] == '\n')) {
                 ve = k;
                 break;
             }
         }
 
-        std::string val = wikitext.substr(vs, ve - vs);
-        // <ref>...</ref> и комментарии не должны подменять число.
-        std::string cleaned;
-        cleaned.reserve(val.size());
-        for (size_t k = 0; k < val.size(); ++k) {
-            if (val.compare(k, 5, "<ref>") == 0) {
-                size_t close = val.find("</ref>", k);
-                k = (close == std::string::npos) ? val.size() : close + 5;
-                continue;
-            }
-            if (val.compare(k, 4, "<!--") == 0) {
-                size_t close = val.find("-->", k);
-                k = (close == std::string::npos) ? val.size() : close + 2;
-                continue;
-            }
-            cleaned += val[k];
-        }
-
-        if (FindFirstNumber(cleaned, 0, value, raw)) return true;
+        std::string val = searchable.substr(vs, ve - vs);
+        if (FindFirstNumber(val, 0, value, raw)) return true;
     }
     return false;
 }
@@ -1150,6 +1173,13 @@ static void FindHtmlStats(const std::string& html, UnitStats& stats) {
     //    Так мы не цепляем "Damage" из баффов и таблиц прокачки ниже.
     size_t pos = 0;
     while ((pos = region.find("<li", pos)) != std::string::npos) {
+        size_t afterTagName = pos + 3;
+        if (afterTagName < region.size() && region[afterTagName] != '>' &&
+            region[afterTagName] != '/' &&
+            !isspace(static_cast<unsigned char>(region[afterTagName]))) {
+            pos = afterTagName;
+            continue;
+        }
         size_t gt = region.find('>', pos);
         if (gt == std::string::npos) break;
         size_t liEnd = region.find("</li>", gt);
@@ -1339,15 +1369,15 @@ static RankInfo RankForPercent(double percent) {
     r.rounded = std::round(percent * 10.0) / 10.0;
     long long t = std::llround(percent * 10.0);  // процент в десятых, без ошибок double
 
-    if (t >= 200) {
+    if (t >= 280) {
         r.label = "SSS";
-        if (t == 200)
-            r.note = T("(пограничное значение — в игре может быть реальный SS ~19.95%, округлённый до 20.0%)",
-                       "(borderline value — the real in-game roll may be SS ~19.95%, rounded to 20.0%)");
-        else if (t >= 230 && t <= 250)
-            r.note = T("(High SSS — близко к максимальному капу ~25%)",
-                       "(High SSS — close to the ~25% max cap)");
-    } else if (t >= 192) r.label = "SS";
+        if (t == 280)
+            r.note = T("(пограничное значение — в игре может быть реальный SS ~27.95%, округлённый до 28.0%)",
+                       "(borderline value — the real in-game roll may be SS ~27.95%, rounded to 28.0%)");
+        else if (t >= 290 && t <= 300)
+            r.note = T("(High SSS — близко к максимальному капу ~30%)",
+                       "(High SSS — close to the ~30% max cap)");
+    } else if (t >= 200) r.label = "SS";
     else if (t >= 185) r.label = "S+";
     else if (t >= 178) r.label = "S";
     else if (t >= 170) r.label = "S-";
@@ -1359,7 +1389,7 @@ static RankInfo RankForPercent(double percent) {
     return r;
 }
 
-// Ранги Range/SPA/Radius: кап ~12%.
+// Ранги Range/SPA/Radius: кап около 13%.
 // Для SPA меньше — лучше (ранг по модулю процента),
 // для Range/Radius больше — лучше (отрицательный процент = ниже A-).
 static RankInfo RankForSecondary(double percent, bool lowerIsBetter) {
@@ -1373,9 +1403,9 @@ static RankInfo RankForSecondary(double percent, bool lowerIsBetter) {
         if (t == 100)
             r.note = T("(пограничное значение — в игре возможен реальный SS ~9.95%, округлённый до 10.0%)",
                        "(borderline value — the real in-game roll may be SS ~9.95%, rounded to 10.0%)");
-        else if (t >= 115)
-            r.note = T("(High SSS — близко к максимальному капу ~12%)",
-                       "(High SSS — close to the ~12% max cap)");
+        else if (t >= 120 && t <= 130)
+            r.note = T("(High SSS — близко к максимальному капу ~13%)",
+                       "(High SSS — close to the ~13% max cap)");
     } else if (t >= 96) r.label = "SS";
     else if (t >= 93) r.label = "S+";
     else if (t >= 89) r.label = "S";
@@ -1425,11 +1455,111 @@ static std::string Repeat(const char* s, size_t n) {
     return out;
 }
 
-// Длина в колонках: считаем кодовые точки UTF-8 (кириллица/рамки = 1 колонка).
+static unsigned DecodeUtf8(const std::string& s, size_t pos, size_t& length) {
+    const unsigned char first = static_cast<unsigned char>(s[pos]);
+    length = 1;
+    if (first < 0x80) return first;
+
+    size_t expected = 0;
+    unsigned cp = 0;
+    if (first >= 0xC2 && first <= 0xDF) {
+        expected = 2;
+        cp = first & 0x1F;
+    } else if (first >= 0xE0 && first <= 0xEF) {
+        expected = 3;
+        cp = first & 0x0F;
+    } else if (first >= 0xF0 && first <= 0xF4) {
+        expected = 4;
+        cp = first & 0x07;
+    } else {
+        return first;
+    }
+
+    if (pos + expected > s.size()) return first;
+    for (size_t i = 1; i < expected; ++i) {
+        unsigned char next = static_cast<unsigned char>(s[pos + i]);
+        if ((next & 0xC0) != 0x80) return first;
+        cp = (cp << 6) | (next & 0x3F);
+    }
+    length = expected;
+    return cp;
+}
+
+static bool IsZeroWidthCodepoint(unsigned cp) {
+    return cp == 0x200D || cp == 0xFE0E || cp == 0xFE0F ||
+           (cp >= 0x0300 && cp <= 0x036F) ||
+           (cp >= 0x1AB0 && cp <= 0x1AFF) ||
+           (cp >= 0x1DC0 && cp <= 0x1DFF) ||
+           (cp >= 0x20D0 && cp <= 0x20FF) ||
+           (cp >= 0xFE20 && cp <= 0xFE2F) ||
+           (cp >= 0x1F3FB && cp <= 0x1F3FF) ||
+           (cp >= 0xE0100 && cp <= 0xE01EF);
+}
+
+static size_t CodepointWidth(unsigned cp) {
+    if (IsZeroWidthCodepoint(cp) ||
+        cp < 0x0020 ||
+        (cp >= 0x007F && cp < 0x00A0))
+        return 0;
+    if ((cp >= 0x1100 && cp <= 0x115F) || cp == 0x2329 || cp == 0x232A ||
+         (cp >= 0x2E80 && cp <= 0xA4CF && cp != 0x303F) ||
+         (cp >= 0xAC00 && cp <= 0xD7A3) ||
+         (cp >= 0xF900 && cp <= 0xFAFF) ||
+         (cp >= 0xFE10 && cp <= 0xFE19) ||
+         (cp >= 0xFE30 && cp <= 0xFE6F) ||
+         (cp >= 0xFF00 && cp <= 0xFF60) ||
+         (cp >= 0xFFE0 && cp <= 0xFFE6) ||
+         (cp >= 0x1F000 && cp <= 0x1FAFF) ||
+         (cp >= 0x20000 && cp <= 0x3FFFD))
+        return 2;
+    return 1;
+}
+
+static size_t DisplayWidthIncrement(unsigned cp, bool& joinNext,
+                                    bool& regionalPending, size_t& previousWidth) {
+    if (cp == 0x200D) {
+        joinNext = true;
+        return 0;
+    }
+    if ((cp == 0xFE0F || cp == 0x20E3) && previousWidth == 1) {
+        previousWidth = 2;
+        return 1;
+    }
+    if (IsZeroWidthCodepoint(cp)) return 0;
+
+    if (cp >= 0x1F1E6 && cp <= 0x1F1FF) {
+        if (regionalPending) {
+            regionalPending = false;
+            previousWidth = 0;
+            return 0;
+        }
+        regionalPending = true;
+    } else {
+        regionalPending = false;
+    }
+
+    size_t width = CodepointWidth(cp);
+    if (joinNext) {
+        joinNext = false;
+        previousWidth = width;
+        return 0;
+    }
+    previousWidth = width;
+    return width;
+}
+
+// Approximate terminal columns for UTF-8, including wide CJK and emoji glyphs.
 static size_t DisplayWidth(const std::string& s) {
     size_t w = 0;
-    for (unsigned char c : s)
-        if ((c & 0xC0) != 0x80) ++w;
+    bool joinNext = false;
+    bool regionalPending = false;
+    size_t previousWidth = 0;
+    for (size_t i = 0; i < s.size();) {
+        size_t length = 1;
+        unsigned cp = DecodeUtf8(s, i, length);
+        w += DisplayWidthIncrement(cp, joinNext, regionalPending, previousWidth);
+        i += length;
+    }
     return w;
 }
 
@@ -1438,16 +1568,18 @@ static std::string TruncateDisplay(const std::string& s, size_t width) {
     if (width <= 1) return std::string();
     std::string out;
     size_t w = 0;
+    bool joinNext = false;
+    bool regionalPending = false;
+    size_t previousWidth = 0;
     for (size_t i = 0; i < s.size();) {
-        unsigned char c = static_cast<unsigned char>(s[i]);
-        size_t len = 1;
-        if ((c & 0xE0) == 0xC0) len = 2;
-        else if ((c & 0xF0) == 0xE0) len = 3;
-        else if ((c & 0xF8) == 0xF0) len = 4;
-        if (w + 1 >= width) break;
-        out.append(s, i, len);
-        i += len;
-        ++w;
+        size_t length = 1;
+        unsigned cp = DecodeUtf8(s, i, length);
+        size_t increment = DisplayWidthIncrement(cp, joinNext, regionalPending,
+                                                 previousWidth);
+        if (w + increment >= width) break;
+        out.append(s, i, length);
+        i += length;
+        w += increment;
     }
     out += "…";
     return out;
@@ -1474,7 +1606,7 @@ static void PrintWarning(const std::string& text) {
 
 static void PrintRule() {
     std::cout << C(ANSI_DIM)
-              << "────────────────────────────────────────────────────────────"
+              << Repeat("─", 73)
               << C(ANSI_RESET) << "\n";
 }
 
@@ -1636,7 +1768,11 @@ static bool AskStatsToCheck(const UnitStats& stats, std::vector<StatKind>& selec
         std::string line;
         if (!std::getline(std::cin, line)) return false;
         line = Trim(line);
-        if (line.empty() || IsQuitLine(line)) return false;
+        if (line.empty()) {
+            selected = available;
+            return true;
+        }
+        if (IsQuitLine(line)) return false;
 
         std::string norm = line;
         for (char& c : norm)
@@ -1977,6 +2113,8 @@ static void PrintHelp() {
         "Использование: statcalc.exe [--lang ru|en] [юнит или ссылка]\n"
         "\n"
         "  -l, --lang <ru|en>  язык интерфейса (по умолчанию - язык Windows)\n"
+        "  --color             принудительно включить ANSI-цвета\n"
+        "  --no-color          отключить ANSI-цвета\n"
         "  -h, --help          эта справка\n"
         "\n"
         "Команды в приглашении:\n"
@@ -1985,6 +2123,8 @@ static void PrintHelp() {
         "Usage: statcalc.exe [--lang ru|en] [unit name or wiki link]\n"
         "\n"
         "  -l, --lang <ru|en>  interface language (default: Windows UI language)\n"
+        "  --color             force ANSI colors on\n"
+        "  --no-color          disable ANSI colors\n"
         "  -h, --help          show this help\n"
         "\n"
         "Prompt commands:\n"
@@ -2199,7 +2339,11 @@ int main(int argc, char** argv) {
 
         UnitStats stats;
         std::string html, err;
-        bool htmlOk = FetchHtml(http, host, title, html, err);
+        std::string wikitext;
+        std::string wtErr;
+        bool htmlOk = false;
+        bool wtOk = false;
+        FetchWikiPage(http, host, title, html, wikitext, htmlOk, wtOk, err, wtErr);
 
         // HTML (блок Level 1) - основной источник: там именно базовые статы.
         UnitStats hs;
@@ -2207,9 +2351,6 @@ int main(int argc, char** argv) {
 
         // Викитекст инфобокса - запасной источник (для других вики/старых страниц).
         UnitStats ws;
-        std::string wikitext;
-        std::string wtErr;
-        bool wtOk = FetchWikitext(http, host, title, wikitext, wtErr);
         if (wtOk) {
             double v = 0.0;
             std::string raw;
@@ -2416,7 +2557,7 @@ int main(int argc, char** argv) {
             r.input = FormatNumber(c.target, 1);
             if (anyPercent && !allPercent && c.fromPercent) r.input += "*";
             r.clean = FormatNumber(c.clean, 1);
-            r.percent = FormatSigned(c.percent) + "%";
+            r.percent = FormatSigned(std::round(c.percent * 10.0) / 10.0) + "%";
             r.rank = c.rank;
             r.note = c.note;
             r.gold = c.gold;
@@ -2447,14 +2588,14 @@ int main(int argc, char** argv) {
         for (const StatCheck& c : checks)
             if (c.kind == StatKind::Damage) dmg = &c;
 
-        if (dmg && dmg->percent > 25.05) {
+        if (dmg && dmg->percent > 30.05) {
             PrintWarning(T(
-                "[ВНИМАНИЕ] Урон выше чистого капа SSS (~25%) для 1-го уровня! "
+                "[ВНИМАНИЕ] Урон выше чистого капа SSS (~30%) для 1-го уровня! "
                 "Возможные причины: 1) Скриншот сделан вне окна трейда "
                 "(юнит прокачан по уровню или с трейтом — при трейде уровень и трейт СЛЕТЯТ); "
                 "2) Неверно указано проклятие (Curse); "
                 "3) Выбрана не та эволюция юнита.",
-                "[WARNING] Damage is above the clean SSS cap (~25%) for level 1! "
+                "[WARNING] Damage is above the clean SSS cap (~30%) for level 1! "
                 "Possible reasons: 1) The screenshot was taken outside the trade window "
                 "(the unit is leveled or has a trait — level and trait are RESET on trade); "
                 "2) The curse (Curse) percentage is wrong; "
@@ -2476,7 +2617,7 @@ int main(int argc, char** argv) {
         for (const StatCheck& c : checks) {
             if (c.kind == StatKind::Damage) continue;
 
-            bool suspicious = std::fabs(c.percent) > 12.55;
+            bool suspicious = std::fabs(c.percent) > 13.05;
             if (c.kind == StatKind::Range && c.percent < 0.0 && c.curse >= 0.0)
                 suspicious = true;
             if (c.kind == StatKind::Spa && c.percent > 0.0 && c.curse <= 0.0)
@@ -2496,8 +2637,8 @@ int main(int argc, char** argv) {
                          "Range/radius curse value is unaccounted for.");
 
             PrintWarning(std::string(T("[ВНИМАНИЕ] ", "[WARNING] ")) + c.name +
-                         T(": значение вне нормы (|%| > 12.55% или знак не сходится с проклятием). ",
-                           ": value is out of range (|%| > 12.55% or the sign does not match the curse). ") +
+                         T(": значение вне нормы (|%| > 13.05% или знак не сходится с проклятием). ",
+                           ": value is out of range (|%| > 13.05% or the sign does not match the curse). ") +
                          hint);
         }
 
