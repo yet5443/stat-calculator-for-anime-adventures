@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090b12" />
     <meta name="description" content="StatCalc — лёгкий калькулятор статов юнитов Anime Adventures для Windows." />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=1.1.2" />
+    <link rel="stylesheet" href="styles.css?v=1.1.4" />
     <title>StatCalc — Anime Adventures</title>
   </head>
   <body>
@@ -14,6 +14,7 @@
       <div class="orb orb-one"></div>
       <div class="orb orb-two"></div>
       <div class="grid"></div>
+      <div class="snowfall"></div>
     </div>
 
     <header class="header">
@@ -23,6 +24,7 @@
       </a>
       <nav class="nav-links" aria-label="Page navigation" data-i18n-aria="nav_aria">
         <a href="#features" data-i18n="nav_features">Возможности</a>
+        <a href="#faq" data-i18n="nav_faq">Вопросы</a>
         <a href="#download" data-i18n="nav_download">Скачать</a>
       </nav>
       <button class="language" id="langToggle" type="button" aria-label="Switch language">EN</button>
@@ -123,10 +125,36 @@
           </div>
         </article>
       </section>
+
+      <section class="faq" id="faq" aria-label="Часто задаваемые вопросы" data-i18n-aria="faq_aria">
+        <div class="faq-heading">
+          <p class="eyebrow"><span></span><span data-i18n="faq_eyebrow">Коротко о главном</span></p>
+          <h2 data-i18n="faq_title">Частые вопросы</h2>
+          <p data-i18n="faq_description">Как устроен StatCalc и что нужно для проверки.</p>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary data-i18n="faq_q1">Как проверить статы юнита?</summary>
+            <p data-i18n="faq_a1">Скачайте StatCalc для Windows, введите имя юнита или ссылку на его страницу в вики, затем укажите значения из игры и проклятие. Калькулятор сравнит их с базой 1-го уровня.</p>
+          </details>
+          <details>
+            <summary data-i18n="faq_q2">Откуда берутся базовые статы?</summary>
+            <p data-i18n="faq_a2">StatCalc загружает данные со страниц Anime Adventures Wiki при поиске. Для этого нужен доступ к интернету; если страница или стат не найдены, проверьте название юнита и попробуйте ссылку на страницу.</p>
+          </details>
+          <details>
+            <summary data-i18n="faq_q3">Это официальный инструмент игры?</summary>
+            <p data-i18n="faq_a3">Нет. Это независимая утилита сообщества для проверки заявленных характеристик перед обменом; она не связана с разработчиками Anime Adventures.</p>
+          </details>
+          <details>
+            <summary data-i18n="faq_q4">Почему результат может отличаться?</summary>
+            <p data-i18n="faq_a4">Проверьте выбранную форму юнита, базовые данные вики, введённые значения и знак проклятия. Баффы, трейты и уровень могут влиять на характеристики в игре.</p>
+          </details>
+        </div>
+      </section>
     </main>
 
     <footer><span>StatCalc</span><span data-i18n="footer">Неофициальная утилита для Anime Adventures</span></footer>
-    <script src="script.js?v=1.1.2"></script>
+    <script src="script.js?v=1.1.4"></script>
     <script data-goatcounter="https://yet5443.goatcounter.com/count"
             async src="//gc.zgo.at/count.js"></script>
   </body>

@@ -23,6 +23,38 @@ body {
 }
 
 .backdrop { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.snowfall { position: absolute; inset: 0; overflow: hidden; }
+.snowfall::before, .snowfall::after {
+  position: absolute;
+  inset: -220px 0 0;
+  content: "";
+  background-repeat: repeat;
+  animation: snow-drift 22s linear infinite;
+}
+.snowfall::before {
+  opacity: .42;
+  background-image:
+    radial-gradient(1.5px 1.5px at 18px 24px, rgba(226,241,255,.82) 50%, transparent 100%),
+    radial-gradient(1px 1px at 84px 118px, rgba(226,241,255,.72) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 154px 48px, rgba(226,241,255,.7) 50%, transparent 100%),
+    radial-gradient(1px 1px at 202px 174px, rgba(226,241,255,.76) 50%, transparent 100%),
+    radial-gradient(1px 1px at 46px 192px, rgba(226,241,255,.7) 50%, transparent 100%);
+  background-size: 220px 220px;
+}
+.snowfall::after {
+  opacity: .24;
+  filter: blur(.35px);
+  background-image:
+    radial-gradient(2px 2px at 42px 78px, rgba(226,241,255,.8) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 172px 216px, rgba(226,241,255,.74) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 284px 128px, rgba(226,241,255,.7) 50%, transparent 100%);
+  background-size: 340px 340px;
+  animation-duration: 34s;
+}
+@keyframes snow-drift {
+  50% { transform: translate3d(12px, 50vh, 0); }
+  to { transform: translate3d(0, 100vh, 0); }
+}
 .backdrop::before {
   position: absolute;
   inset: 0;
@@ -240,6 +272,20 @@ h1 em { color: var(--accent); font-style: normal; }
 .compare-preview b { color: #e6edf0; font: 600 13px ui-monospace, monospace; }
 .verify-card::before { background: radial-gradient(circle, rgba(241,190,104,.11), transparent 68%); }
 .verify-card .feature-icon { color: #e8c879; }
+.faq { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(30px, 7vw, 88px); padding: 66px 0 84px; border-top: 1px solid var(--line); }
+.faq-heading { position: relative; z-index: 1; }
+.faq-heading .eyebrow { margin-bottom: 16px; }
+.faq-heading h2 { margin: 0 0 12px; font-size: clamp(28px, 4vw, 38px); letter-spacing: -.045em; }
+.faq-heading > p:last-child { max-width: 330px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.faq-list { display: grid; gap: 9px; }
+.faq-list details { overflow: hidden; border: 1px solid rgba(255,255,255,.09); border-radius: 10px; background: linear-gradient(135deg, rgba(19,23,34,.72), rgba(11,14,21,.58)); }
+.faq-list details[open] { border-color: rgba(115,229,183,.24); }
+.faq-list summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 17px 19px; color: var(--text); font-size: 13px; font-weight: 620; cursor: pointer; list-style: none; }
+.faq-list summary::-webkit-details-marker { display: none; }
+.faq-list summary::after { flex: 0 0 auto; color: var(--accent); content: "+"; font-size: 19px; font-weight: 400; line-height: 1; }
+.faq-list details[open] summary::after { content: "−"; }
+.faq-list summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 9px; }
+.faq-list details p { margin: 0; padding: 0 19px 18px; color: var(--muted); font-size: 12px; line-height: 1.75; }
 footer { min-height: 80px; display: flex; align-items: center; justify-content: space-between; color: var(--dim); font-size: 11px; }
 footer span:first-child { color: #a9b0bc; font-weight: 650; }
 
@@ -248,12 +294,15 @@ footer span:first-child { color: #a9b0bc; font-weight: 650; }
   .preview { width: min(100%, 560px); justify-self: center; }
   .bento { grid-template-columns: 1fr 1fr; }
   .lookup-card { grid-row: span 2; }
+  .faq { grid-template-columns: 1fr; gap: 24px; padding-block: 48px 60px; }
 }
 @media (max-width: 600px) {
   .header, main, footer { width: calc(100% - 36px); }
   .header { height: 70px; }
-  .nav-links { gap: 12px; margin-right: 12px; }
-  .nav-links a { font-size: 10px; }
+  .brand { gap: 7px; font-size: 13px; }
+  .nav-links { gap: 8px; margin-right: 8px; }
+  .nav-links a { font-size: 9px; white-space: nowrap; }
+  .language { flex: 0 0 36px; width: 36px; height: 36px; }
   .hero { gap: 36px; padding: 56px 0 42px; }
   h1 { font-size: clamp(43px, 12vw, 61px); }
   .description { font-size: 15px; }
@@ -273,4 +322,5 @@ footer span:first-child { color: #a9b0bc; font-weight: 650; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .snowfall { display: none; }
 }
