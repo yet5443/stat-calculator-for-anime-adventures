@@ -21,18 +21,22 @@
         <span class="brand-icon">S</span>
         <span>StatCalc</span>
       </a>
+      <nav class="nav-links" aria-label="Page navigation" data-i18n-aria="nav_aria">
+        <a href="#features" data-i18n="nav_features">Возможности</a>
+        <a href="#download" data-i18n="nav_download">Скачать</a>
+      </nav>
       <button class="language" id="langToggle" type="button" aria-label="Switch language">EN</button>
     </header>
 
     <main>
       <section class="hero">
         <div class="intro">
-          <p class="eyebrow"><span></span><span data-i18n="eyebrow">Проверка статов перед сделкой</span></p>
-          <h1 data-i18n="title">Проверь заявленные статы.<br /><em>Сверь проценты.</em></h1>
+          <p class="eyebrow"><span></span><span data-i18n="eyebrow">Перед сделкой · сверь характеристики</span></p>
+          <h1 data-i18n="title">Не верь на слово.<br /><em>Сверь проценты.</em></h1>
           <p class="description" data-i18n="description">
-            Введи базовый и текущий урон — калькулятор посчитает фактический процент прокачки и поможет проверить слова продавца.
+            StatCalc сверит заявленные характеристики с базовыми статами юнита и посчитает фактический процент прокачки.
           </p>
-          <div class="buttons">
+          <div class="buttons" id="download">
             <a class="button button-primary" href="downloads/statcalc.exe" download>
               <span data-i18n="download">Скачать для Windows</span><span aria-hidden="true">↓</span>
             </a>
@@ -43,54 +47,90 @@
           <p class="download-hint" data-i18n="hint">Windows · запуск без установки</p>
         </div>
 
-        <div class="preview" aria-label="Пример интерфейса StatCalc">
-          <div class="preview-top">
-            <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-            <span>STATCALC <b> / </b> <span data-i18n="preview_label">ПРИМЕР</span></span>
-            <span class="live"><i></i> READY</span>
+        <div class="preview terminal" aria-label="Пример консольного вывода StatCalc" data-i18n-aria="terminal_aria">
+          <div class="preview-top terminal-top">
+            <span class="terminal-app-icon" aria-hidden="true">›_</span>
+            <span>Command Prompt</span>
+            <span class="terminal-tab-active">statcalc.exe</span>
+            <span class="terminal-controls" aria-hidden="true">−　□　×</span>
           </div>
-          <div class="preview-content">
-            <div class="unit">
-              <span class="unit-icon">✳</span>
-              <div><small data-i18n="unit_label">ЮНИТ</small><strong data-i18n="unit_name">Название юнита</strong></div>
-              <span class="unit-link">↗</span>
+          <div class="terminal-screen">
+            <div class="console-banner">
+              <span id="consoleTopBorder" class="console-border"></span>
+              <span id="consoleMiddle" class="console-middle"></span>
+              <span id="consoleBottomBorder" class="console-border"></span>
+              <span id="consoleTitle" class="console-title" data-i18n="terminal_title">Roblox Anime Adventures — проверка статов юнита (WinHTTP)</span>
             </div>
-            <div class="stat-list">
-              <div><span>Damage</span><i></i><b>—</b></div>
-              <div><span>Range</span><i></i><b>—</b></div>
-              <div><span>SPA</span><i></i><b>—</b></div>
+            <div class="console-line muted" data-i18n="terminal_prompt">Введите имя юнита или ссылку на вики</div>
+            <div class="console-line terminal-hint" data-i18n="terminal_hint">(q — выход, lang — English)</div>
+            <div class="console-input"><span class="prompt">&gt;</span><span data-i18n="terminal_input">имя юнита</span></div>
+            <div class="console-section"><span>▌</span><span data-i18n="terminal_base">Базовые статы (Lvl 1)</span></div>
+            <div class="console-stats">
+              <span>Damage <b>—</b></span><span>Range <b>—</b></span><span>SPA <b>—</b></span>
             </div>
-            <div class="result">
-              <div class="result-copy">
-                <small data-i18n="result_label">ФАКТИЧЕСКИЙ ПРОЦЕНТ</small>
-                <strong>SSS</strong>
-              </div>
-              <div class="rank-line" aria-hidden="true">
-                <i></i><i></i><i></i><i></i><i></i><i class="selected"></i>
-              </div>
+            <div class="console-section"><span>▌</span><span data-i18n="terminal_check">Что проверяем</span></div>
+            <div class="console-options"><span>1) Damage</span><span>2) SPA</span><span>3) Range</span><small data-i18n="terminal_all">Enter — всё</small></div>
+            <div class="console-line stat-prompt"><span data-i18n="terminal_stat_prompt">Damage (база —)</span><span data-i18n="terminal_stat_hint">значение или % [Enter — пропустить]:</span></div>
+            <div class="console-input"><span class="prompt">&gt;</span><span class="placeholder">—</span></div>
+            <div class="console-line stat-prompt"><span data-i18n="terminal_curse_prompt">Проклятие на Урон в %</span><span data-i18n="terminal_curse_hint">[Enter = 0, q — выход]:</span></div>
+            <div class="console-input"><span class="prompt">&gt;</span><span class="placeholder">—</span></div>
+            <div class="console-section result-heading"><span>▌</span><span data-i18n="terminal_result">Результат</span></div>
+            <div class="console-table">
+              <div class="table-head"><span data-i18n="table_stat">Стат</span><span data-i18n="table_base">База</span><span data-i18n="table_input">В игре</span><span data-i18n="table_clean">Чистый</span><span>%</span><span data-i18n="table_rank">Ранг</span></div>
+              <div class="table-row"><b>Damage</b><span>—</span><span>—</span><span>—</span><strong>—%</strong><em>—</em></div>
             </div>
-            <p class="preview-note" data-i18n="preview_note">Проверка базовых статов и расчёт результата</p>
+            <div class="console-foot"><span data-i18n="terminal_again">Enter — новый расчёт, q — выход</span><i class="cursor"></i></div>
           </div>
         </div>
       </section>
 
-      <section class="features" aria-label="Возможности StatCalc">
-        <article>
-          <span class="feature-icon" aria-hidden="true">⌕</span>
-          <div><h2 data-i18n="feature_search">Базовый урон</h2><p data-i18n="feature_search_text">Найди юнита по имени или ссылке на вики.</p></div>
+      <section class="bento" id="features" aria-label="Возможности StatCalc" data-i18n-aria="features_aria">
+        <article class="feature-card lookup-card">
+          <div class="card-heading"><span class="feature-index">01</span><span class="feature-icon" aria-hidden="true">⌕</span></div>
+          <div class="feature-copy">
+            <h2 data-i18n="feature_search">Найди базовые статы</h2>
+            <p data-i18n="feature_search_text">По имени юнита или ссылке на Anime Adventures Wiki.</p>
+          </div>
+          <div class="wiki-mini" aria-hidden="true">
+            <div class="wiki-mini-head"><span data-i18n="wiki_source">WIKI · LEVEL 1</span><span class="source-dot"></span></div>
+            <div class="wiki-row"><span>Damage</span><i></i><b>—</b></div>
+            <div class="wiki-row"><span>Range</span><i></i><b>—</b></div>
+            <div class="wiki-row"><span>SPA</span><i></i><b>—</b></div>
+          </div>
+          <div class="lookup-preview">
+            <span class="search-symbol">⌕</span>
+            <span data-i18n="lookup_placeholder">Название юнита или ссылка</span>
+            <span class="key-hint">↵</span>
+          </div>
         </article>
-        <article>
-          <span class="feature-icon" aria-hidden="true">％</span>
-          <div><h2 data-i18n="feature_calc">Фактический процент</h2><p data-i18n="feature_calc_text">Сравни базовый урон с текущим, учитывая проклятие.</p></div>
+        <article class="feature-card percent-card">
+          <div class="card-heading"><span class="feature-index">02</span><span class="feature-icon" aria-hidden="true">％</span></div>
+          <div class="feature-copy">
+            <h2 data-i18n="feature_calc">Рассчитай процент</h2>
+            <p data-i18n="feature_calc_text">Сравни базовое и заявленное значение, учитывая проклятие.</p>
+          </div>
+          <div class="compare-preview" aria-hidden="true">
+            <div><span data-i18n="compare_base">БАЗА</span><i></i></div>
+            <div><span data-i18n="compare_claimed">ЗАЯВЛЕНО</span><i></i></div>
+            <div class="compare-output"><span data-i18n="compare_actual">ФАКТИЧЕСКИ</span><b>—%</b></div>
+          </div>
         </article>
-        <article>
-          <span class="feature-icon" aria-hidden="true">↗</span>
-          <div><h2 data-i18n="feature_warn">Антискам-проверка</h2><p data-i18n="feature_warn_text">Сверь заявленные статы и получи предупреждение, если цифры не сходятся.</p></div>
+        <article class="feature-card verify-card">
+          <div class="card-heading"><span class="feature-index">03</span><span class="feature-icon" aria-hidden="true">✓</span></div>
+          <div class="feature-copy">
+            <h2 data-i18n="feature_warn">Проверь заявление</h2>
+            <p data-i18n="feature_warn_text">Калькулятор покажет процент и предупредит, если значения выглядят подозрительно.</p>
+          </div>
+          <div class="verify-preview">
+            <span class="verify-pulse"></span>
+            <span data-i18n="verify_label">ОЖИДАЕТ ВВОДА</span>
+            <span class="verify-line"></span>
+          </div>
         </article>
       </section>
     </main>
 
-    <footer><span>StatCalc</span><span data-i18n="footer">Неофициальный фанатский инструмент</span></footer>
+    <footer><span>StatCalc</span><span data-i18n="footer">Неофициальная утилита для Anime Adventures</span></footer>
     <script src="script.js"></script>
   </body>
 </html>
