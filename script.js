@@ -30,11 +30,10 @@ const translations = {
     table_input: "В игре",
     table_clean: "Чистый",
     table_rank: "Ранг",
-    terminal_again: "Enter — новый расчёт, q — выход",
+    terminal_example: "Пример вывода",
     feature_search: "Найди базовые статы",
     feature_search_text: "По имени юнита или ссылке на Anime Adventures Wiki.",
     wiki_source: "ВИКИ · УРОВЕНЬ 1",
-    lookup_placeholder: "Название юнита или ссылка",
     feature_calc: "Рассчитай процент",
     feature_calc_text: "Сравни базовое и заявленное значение, учитывая проклятие.",
     compare_base: "БАЗА",
@@ -42,7 +41,6 @@ const translations = {
     compare_actual: "ФАКТИЧЕСКИ",
     feature_warn: "Проверь заявление",
     feature_warn_text: "Калькулятор покажет процент и предупредит, если значения выглядят подозрительно.",
-    verify_label: "ОЖИДАЕТ ВВОДА",
     footer: "Неофициальная утилита для Anime Adventures"
   },
   en: {
@@ -76,11 +74,10 @@ const translations = {
     table_input: "Input",
     table_clean: "Clean",
     table_rank: "Rank",
-    terminal_again: "Enter — new calculation, q — quit",
+    terminal_example: "Output example",
     feature_search: "Look up base stats",
     feature_search_text: "Search by unit name or Anime Adventures Wiki link.",
     wiki_source: "WIKI · LEVEL 1",
-    lookup_placeholder: "Unit name or wiki link",
     feature_calc: "Calculate the percentage",
     feature_calc_text: "Compare base and claimed values, with curse adjustments.",
     compare_base: "BASE",
@@ -88,7 +85,6 @@ const translations = {
     compare_actual: "ACTUAL",
     feature_warn: "Verify the claim",
     feature_warn_text: "See the percentage and get a warning when values look suspicious.",
-    verify_label: "WAITING FOR INPUT",
     footer: "Unofficial Anime Adventures utility"
   }
 };

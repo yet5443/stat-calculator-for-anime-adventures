@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#090b12" />
     <meta name="description" content="StatCalc — лёгкий калькулятор статов юнитов Anime Adventures для Windows." />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=1.1.2" />
     <title>StatCalc — Anime Adventures</title>
   </head>
   <body>
@@ -58,7 +58,6 @@
             <span class="terminal-app-icon" aria-hidden="true">›_</span>
             <span>Command Prompt</span>
             <span class="terminal-tab-active">statcalc.exe</span>
-            <span class="terminal-controls" aria-hidden="true">−　□　×</span>
           </div>
           <div class="terminal-screen">
             <div class="console-banner">
@@ -85,7 +84,7 @@
               <div class="table-head"><span data-i18n="table_stat">Стат</span><span data-i18n="table_base">База</span><span data-i18n="table_input">В игре</span><span data-i18n="table_clean">Чистый</span><span>%</span><span data-i18n="table_rank">Ранг</span></div>
               <div class="table-row"><b>Damage</b><span>—</span><span>—</span><span>—</span><strong>—%</strong><em>—</em></div>
             </div>
-            <div class="console-foot"><span data-i18n="terminal_again">Enter — новый расчёт, q — выход</span><i class="cursor"></i></div>
+            <div class="console-foot"><span data-i18n="terminal_example">Пример вывода</span></div>
           </div>
         </div>
       </section>
@@ -102,11 +101,6 @@
             <div class="wiki-row"><span>Damage</span><i></i><b>—</b></div>
             <div class="wiki-row"><span>Range</span><i></i><b>—</b></div>
             <div class="wiki-row"><span>SPA</span><i></i><b>—</b></div>
-          </div>
-          <div class="lookup-preview">
-            <span class="search-symbol">⌕</span>
-            <span data-i18n="lookup_placeholder">Название юнита или ссылка</span>
-            <span class="key-hint">↵</span>
           </div>
         </article>
         <article class="feature-card percent-card">
@@ -127,17 +121,12 @@
             <h2 data-i18n="feature_warn">Проверь заявление</h2>
             <p data-i18n="feature_warn_text">Калькулятор покажет процент и предупредит, если значения выглядят подозрительно.</p>
           </div>
-          <div class="verify-preview">
-            <span class="verify-pulse"></span>
-            <span data-i18n="verify_label">ОЖИДАЕТ ВВОДА</span>
-            <span class="verify-line"></span>
-          </div>
         </article>
       </section>
     </main>
 
     <footer><span>StatCalc</span><span data-i18n="footer">Неофициальная утилита для Anime Adventures</span></footer>
-    <script src="script.js?v=1.1.1"></script>
+    <script src="script.js?v=1.1.2"></script>
     <script data-goatcounter="https://yet5443.goatcounter.com/count"
             async src="//gc.zgo.at/count.js"></script>
   </body>
