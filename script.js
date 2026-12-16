@@ -9,6 +9,8 @@ const translations = {
     title: 'Не верь на слово.<br /><em>Сверь проценты.</em>',
     description: "StatCalc сверяет заявленные характеристики с базовыми статами юнита и рассчитывает фактический процент прокачки.",
     download: "Скачать для Windows",
+    download_count_label: "Скачиваний:",
+    download_count_unavailable: "недоступно",
     source: "Исходный код",
     hint: "Windows · запуск без установки",
     terminal_title: "Roblox Anime Adventures — проверка статов юнита (WinHTTP)",
@@ -53,6 +55,8 @@ const translations = {
     title: 'Don’t take their word.<br /><em>Check the stats.</em>',
     description: "StatCalc compares claimed stats with a unit’s base values and calculates the actual percentage difference.",
     download: "Download for Windows",
+    download_count_label: "Downloads:",
+    download_count_unavailable: "unavailable",
     source: "Source code",
     hint: "Windows · runs without installation",
     terminal_title: "Roblox Anime Adventures — unit stat checker (WinHTTP)",
@@ -135,3 +139,30 @@ languageButton.addEventListener("click", () => {
 });
 
 setLanguage(language);
+
+async function loadDownloadCount() {
+  const countElement = document.getElementById("downloadCount");
+
+  try {
+    const response = await fetch(
+      "https://api.github.com/repos/yet5443/stat-calculator-for-anime-adventures/releases/tags/release",
+      { headers: { Accept: "application/vnd.github+json" } }
+    );
+    if (!response.ok) {
+      throw new Error(`GitHub API returned ${response.status}`);
+    }
+
+    const release = await response.json();
+    const asset = release.assets.find((item) => item.name === "statcalc.exe");
+    if (!asset || !Number.isInteger(asset.download_count)) {
+      throw new Error("Release download asset is unavailable");
+    }
+
+    countElement.textContent = asset.download_count.toLocaleString(language);
+  } catch (error) {
+    console.error("Could not load StatCalc download count:", error);
+    countElement.textContent = translations[language].download_count_unavailable;
+  }
+}
+
+loadDownloadCount();
