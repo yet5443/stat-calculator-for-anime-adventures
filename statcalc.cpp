@@ -1389,7 +1389,8 @@ static RankInfo RankForPercent(double percent) {
     return r;
 }
 
-// Ранги Range/SPA/Radius: кап около 13%.
+// SSS rank starts at 10%; the separate maximum-roll cap is about 13%.
+// Do not treat the cap as the rank boundary.
 // Для SPA меньше — лучше (ранг по модулю процента),
 // для Range/Radius больше — лучше (отрицательный процент = ниже A-).
 static RankInfo RankForSecondary(double percent, bool lowerIsBetter) {
@@ -1735,24 +1736,35 @@ static bool IsQuitLine(const std::string& line) {
 }
 
 // Меню "что проверяем": номера, названия статов или all/все.
-static bool AskStatsToCheck(const UnitStats& stats, std::vector<StatKind>& selected) {
+static bool AskStatsToCheck(const UnitStats& stats, std::vector<StatKind>& selected,
+                            bool allowManualMissing = false) {
     std::vector<StatKind> available;
-    for (StatKind kind : AllStatKinds())
-        if (StatAvailable(stats, kind)) available.push_back(kind);
+    for (StatKind kind : AllStatKinds()) {
+        if (allowManualMissing || StatAvailable(stats, kind))
+            available.push_back(kind);
+    }
 
     if (available.empty()) return false;
 
-    if (available.size() == 1) {
+    if (available.size() == 1 && !allowManualMissing) {
         selected = available;
         return true;
     }
 
     PrintSection(T("Что проверяем", "What to check"));
+    if (allowManualMissing) {
+        std::cout << C(ANSI_DIM)
+                  << T("Не удалось получить все базовые статы с вики. "
+                       "Для выбранных статов без базы её можно ввести вручную.\n",
+                       "Could not get all base stats from the wiki. "
+                       "You can enter missing base values for selected stats manually.\n")
+                  << C(ANSI_RESET);
+    }
     std::cout << "  ";
     bool first = true;
     for (size_t i = 0; i < AllStatKinds().size(); ++i) {
         StatKind kind = AllStatKinds()[i];
-        if (!StatAvailable(stats, kind)) continue;
+        if (!allowManualMissing && !StatAvailable(stats, kind)) continue;
         if (!first) std::cout << "   ";
         first = false;
         std::cout << C(ANSI_TEAL) << (i + 1) << ")" << C(ANSI_RESET) << " "
@@ -1814,7 +1826,7 @@ static bool AskStatsToCheck(const UnitStats& stats, std::vector<StatKind>& selec
                 bad = true;
                 continue;
             }
-            if (!StatAvailable(stats, kind)) {
+            if (!allowManualMissing && !StatAvailable(stats, kind)) {
                 PrintError(StatName(kind) + T(" — нет базового значения на странице.",
                                               " — there is no base value on the page."));
                 bad = true;
@@ -1924,6 +1936,44 @@ static void PrintStatsCard(const std::string& title, const std::vector<CardRow>&
 // ============================================================================
 
 enum class AskResult { Value, Skipped, Eof };
+
+static bool AskManualBaseStat(const std::string& name, double& base) {
+    for (;;) {
+        std::cout << C(ANSI_TEAL) << name << C(ANSI_RESET)
+                  << T(" — базовое значение Level 1 (введите число, q — выход): ",
+                       " — Level 1 base value (enter a number, q — quit): ");
+        std::string line;
+        if (!std::getline(std::cin, line)) return false;
+        line = Trim(line);
+        if (IsQuitLine(line)) return false;
+
+        double value = 0.0;
+        if (ParseUserNumber(line, value) && value > 0.0 &&
+            std::isfinite(value)) {
+            base = value;
+            return true;
+        }
+        PrintError(T("Введите положительное число для базового стата.",
+                     "Enter a positive number for the base stat."));
+    }
+}
+
+static void SetStatBase(UnitStats& stats, StatKind kind, double base) {
+    switch (kind) {
+    case StatKind::Damage:
+        stats.hasDamage = true;
+        stats.damage = base;
+        break;
+    case StatKind::Spa:
+        stats.hasSpa = true;
+        stats.spa = base;
+        break;
+    case StatKind::Range:
+        stats.hasRange = true;
+        stats.range = base;
+        break;
+    }
+}
 
 // Один вопрос на стат: можно ввести значение из игры (522.5)
 // или заявленный процент со знаком % (10%) - режим определится сам.
@@ -2422,6 +2472,10 @@ int main(int argc, char** argv) {
         bool anyBase = StatAvailable(stats, StatKind::Damage) ||
                        StatAvailable(stats, StatKind::Range) ||
                        StatAvailable(stats, StatKind::Spa);
+        bool allBases = StatAvailable(stats, StatKind::Damage) &&
+                        StatAvailable(stats, StatKind::Range) &&
+                        StatAvailable(stats, StatKind::Spa);
+        bool allowManualMissing = !allBases;
 
         if (!anyBase) {
             bool hasStatsBox = htmlOk && html.find("Stats-Box") != std::string::npos;
@@ -2455,13 +2509,12 @@ int main(int argc, char** argv) {
             std::cout << T("Не удалось получить базовые статы. ",
                            "Could not get the base stats. ")
                       << reason << "\n";
-            continue;
         }
 
         if (!StatAvailable(stats, StatKind::Damage)) {
             std::cout << C(ANSI_DIM)
-                      << T("Урон на странице не найден — проверка урона недоступна.\n",
-                           "Damage not found on the page — the damage check is unavailable.\n")
+                      << T("Урон на странице не найден — его базу можно ввести вручную.\n",
+                           "Damage not found on the page — you can enter its base manually.\n")
                       << C(ANSI_RESET);
         }
 
@@ -2484,7 +2537,10 @@ int main(int argc, char** argv) {
                       << stats.towerType << C(ANSI_RESET) << "\n";
 
         std::string srcLabel;
-        if (stats.source == "wikitext") {
+        if (allowManualMissing) {
+            srcLabel = T("вики: не все базовые статы найдены",
+                         "wiki: not all base stats found");
+        } else if (stats.source == "wikitext") {
             bool htmlExtra = stats.extraFromHtml &&
                             (stats.hasRange || stats.hasSpa || stats.hasRadius);
             srcLabel = htmlExtra ? T("викитекст (урон) + HTML Level 1",
@@ -2498,7 +2554,7 @@ int main(int argc, char** argv) {
 
         // ---- Выбор статов для проверки ----
         std::vector<StatKind> selected;
-        if (!AskStatsToCheck(stats, selected)) {
+        if (!AskStatsToCheck(stats, selected, allowManualMissing)) {
             std::cout << T("Выбор отменён.\n", "Selection cancelled.\n");
             continue;
         }
@@ -2508,6 +2564,10 @@ int main(int argc, char** argv) {
         for (StatKind kind : selected) {
             double base = StatBaseValue(stats, kind);
             std::string name = StatName(kind);
+            if (!StatAvailable(stats, kind)) {
+                if (!AskManualBaseStat(name, base)) return 0;
+                SetStatBase(stats, kind, base);
+            }
 
             double inputValue = 0.0;
             bool fromPercent = false;
