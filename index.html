@@ -37,7 +37,7 @@
           </div>
           <h1 data-i18n="hero_title">Проверь прокачку юнитов <span>за секунду</span></h1>
           <p class="hero-text" data-i18n="hero_text">
-            StatCalc получает базовые статы с вики и сравнивает Damage, Range и SPA с реальными значениями.
+            Загружает базовые параметры юнита из вики и показывает, насколько его прокачка соответствует реальному роллу.
           </p>
           <div class="actions">
             <a class="button primary" href="downloads/statcalc.exe" download>
@@ -60,18 +60,23 @@
               <span class="terminal-status">LIVE</span>
             </div>
             <div class="terminal-body">
-              <div class="command"><span>›</span> <b>Yuji</b></div>
+              <div class="search-preview">
+                <span class="search-label" data-i18n="demo_query_label">Поиск юнита</span>
+                <strong><span>›</span> <b>Yuji</b></strong>
+                <small data-i18n="demo_source">animeadventures.fandom.com</small>
+              </div>
               <div class="divider"></div>
               <div class="stats-grid">
                 <div><span data-i18n="demo_damage">Урон</span><strong>146.2</strong></div>
                 <div><span>Range</span><strong>22.0</strong></div>
                 <div><span>SPA</span><strong>4.8</strong></div>
+                <div><span>DPS</span><strong>30.5</strong></div>
               </div>
               <div class="divider"></div>
               <div class="result-card">
                 <div class="rank">SSS</div>
                 <div class="result-info">
-                  <span data-i18n="demo_clean">Чистый урон</span>
+                  <span data-i18n="demo_clean">Урон без проклятия</span>
                   <strong>+24.80%</strong>
                 </div>
                 <div class="result-chart" aria-hidden="true">
@@ -85,10 +90,14 @@
       </section>
 
       <section class="metrics" aria-label="Основные характеристики">
-        <article><strong>6+</strong><span data-i18n="metric_stats">типов статов</span></article>
+        <article><strong>6+</strong><span data-i18n="metric_stats">параметров для проверки</span></article>
         <article><strong>2</strong><span data-i18n="metric_languages">языка интерфейса</span></article>
-        <article><strong>0</strong><span data-i18n="metric_setup">зависимостей</span></article>
+        <article><strong>0</strong><span data-i18n="metric_setup">внешних зависимостей</span></article>
       </section>
+
+      <div class="stat-ribbon" aria-label="Поддерживаемые параметры">
+        <span>Damage</span><i></i><span>Range</span><i></i><span>SPA</span><i></i><span>DPS</span><i></i><span>Radius</span><i></i><span data-i18n="ribbon_curse">проклятие</span>
+      </div>
 
       <section class="features" id="features">
         <div class="section-heading">
