@@ -200,9 +200,9 @@ h1 em { color: var(--accent); font-style: normal; }
 .stat-list div:nth-child(2) i { max-width: 76%; }
 .stat-list div:nth-child(3) i { max-width: 58%; }
 .stat-list b { color: #707b89; font-weight: 500; }
-.roll { display: flex; min-height: 104px; align-items: center; justify-content: space-between; gap: 14px; padding: 17px; border: 1px solid rgba(115,229,183,.15); border-radius: 9px; background: rgba(115,229,183,.035); }
-.roll-copy { display: grid; gap: 8px; }
-.roll-copy strong { color: var(--accent); font-size: 30px; letter-spacing: -.04em; }
+.result { display: flex; min-height: 104px; align-items: center; justify-content: space-between; gap: 14px; padding: 17px; border: 1px solid rgba(115,229,183,.15); border-radius: 9px; background: rgba(115,229,183,.035); }
+.result-copy { display: grid; gap: 8px; }
+.result-copy strong { color: var(--accent); font-size: 30px; letter-spacing: -.04em; }
 .rank-line { height: 42px; display: flex; align-items: flex-end; gap: 5px; }
 .rank-line i { width: 7px; height: 33%; border-radius: 3px 3px 0 0; background: #303847; }
 .rank-line i:nth-child(2) { height: 47%; }

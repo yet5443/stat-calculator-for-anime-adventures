@@ -1,14 +1,14 @@
 # StatCalc — Anime Adventures
 
-StatCalc is a Windows console utility for checking unit rolls in Roblox: **Anime Adventures**.
+StatCalc is a Windows console anti-scam calculator for checking claimed unit stat percentages in **Anime Adventures**.
 
 ## Features
 
 - searches a unit by name or wiki link;
 - reads Level 1 base stats from the wiki;
-- calculates Damage, Range and SPA differences;
-- applies curse adjustments;
-- displays the roll rank and anti-scam warnings;
+- calculates the percentage difference between base and current stats;
+- adjusts calculations for curses;
+- flags suspicious values and claims that do not add up;
 - supports Russian and English interfaces.
 
 ## Download
